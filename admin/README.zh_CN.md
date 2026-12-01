@@ -15,11 +15,13 @@ server:
   app: app       # 业务的应用名，注意要改成你自己的业务应用名
   server: server # 进程服务名，注意要改成你自己的服务进程名
   admin:
-    ip: 127.0.0.1 # admin 的 ip，配置网卡 nic 也可以
-    port: 11014   # admin 的 port，必须同时配置这里的 ip port 才会启动 admin
+    ip: 127.0.0.1 # admin 的 ip（未配置时默认为 127.0.0.1），配置网卡 nic 也可以
+    port: 11014   # admin 的 port，只要 port 非 0 即会启动 admin
     read_timeout: 3000 # ms. 请求被接受到请求信息被完全读取的超时时间设置，防止慢客户端
     write_timeout: 60000 # ms. 处理的超时时间
 ```
+
+> **安全提示：** admin HTTP 服务默认不提供鉴权，且会暴露 `/cmds/config`（完整 `trpc_go.yaml` 配置文件内容）、`/debug/pprof/*` 与 `PUT /cmds/loglevel` 等敏感管理接口。除非明确需要跨机访问，建议保持 `server.admin.ip` 绑定本地回环地址（默认 `127.0.0.1`），切勿将 admin 端口暴露到公网或不可信网络。
 
 # 管理命令列表
 

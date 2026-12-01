@@ -14,11 +14,13 @@ server:
   app: app              # The application name of the business, be sure to change it to your own business application name
   server: server        # The process service name, be sure to change it to your own service process name
   admin:  
-    ip: 127.0.0.1        # The IP address of admin, you can also configure the network card NIC
-    port: 11014          # The port of admin, admin will only start when the IP and port are configured here at the same time
+    ip: 127.0.0.1        # The IP address of admin (defaults to 127.0.0.1 when omitted); you can also configure the network card NIC
+    port: 11014          # The port of admin; admin starts whenever port is non-zero
     read_timeout: 3000   # ms. Set the timeout for accepting requests and reading the request information completely to prevent slow clients
     write_timeout: 60000 # ms. Timeout for processing
 ```
+
+> **Security Note:** The admin HTTP server has no built-in authentication and exposes sensitive endpoints such as `/cmds/config` (full `trpc_go.yaml` contents), `/debug/pprof/*`, and `PUT /cmds/loglevel`. Keep `server.admin.ip` bound to loopback (`127.0.0.1`, the default) unless cross-host access is required, and never expose the admin port to public or untrusted networks.
 
 # List of management commands
 

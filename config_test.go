@@ -936,3 +936,51 @@ server:
 		require.Equal(t, 1500, cfg.Server.Service[0].Idletime)
 	})
 }
+
+func TestRepairAdminIP(t *testing.T) {
+	t.Run("default to loopback when ip and local_ip are omitted", func(t *testing.T) {
+		var cfg Config
+		require.Nil(t, yaml.Unmarshal([]byte(`
+server:
+  admin:
+    port: 19028
+  service:
+    - name: trpc.test.helloworld.Greeter
+      port: 8000
+`), &cfg))
+		require.Nil(t, RepairConfig(&cfg))
+		require.Equal(t, "127.0.0.1", cfg.Server.Admin.IP)
+		require.Equal(t, "0.0.0.0", cfg.Global.LocalIP)
+		require.Equal(t, "0.0.0.0", cfg.Server.Service[0].IP)
+	})
+
+	t.Run("default to loopback even when global local_ip is set", func(t *testing.T) {
+		var cfg Config
+		require.Nil(t, yaml.Unmarshal([]byte(`
+global:
+  local_ip: 10.0.0.1
+server:
+  admin:
+    port: 19028
+  service:
+    - name: trpc.test.helloworld.Greeter
+      port: 8000
+`), &cfg))
+		require.Nil(t, RepairConfig(&cfg))
+		require.Equal(t, "127.0.0.1", cfg.Server.Admin.IP)
+		require.Equal(t, "10.0.0.1", cfg.Global.LocalIP)
+		require.Equal(t, "10.0.0.1", cfg.Server.Service[0].IP)
+	})
+
+	t.Run("preserve explicit admin ip", func(t *testing.T) {
+		var cfg Config
+		require.Nil(t, yaml.Unmarshal([]byte(`
+server:
+  admin:
+    ip: 0.0.0.0
+    port: 19028
+`), &cfg))
+		require.Nil(t, RepairConfig(&cfg))
+		require.Equal(t, "0.0.0.0", cfg.Server.Admin.IP)
+	})
+}
