@@ -695,10 +695,6 @@ func SetupClients(cfg *ClientConfig) error {
 
 // RepairConfig repairs the Config by filling in some fields with default values.
 func RepairConfig(cfg *Config) error {
-	// nic -> ip
-	if err := repairServiceIPWithNic(cfg); err != nil {
-		return err
-	}
 	// set default read buffer size
 	if cfg.Global.ReadBufferSize == nil {
 		readerSize := codec.DefaultReaderSize
