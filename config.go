@@ -718,9 +718,14 @@ func RepairConfig(cfg *Config) error {
 
 	// Set empty ip to "0.0.0.0" to prevent malformed key matching
 	// for passed listeners during hot restart.
-	const defaultIP = "0.0.0.0"
+	const (
+		defaultIP      = "0.0.0.0"
+		defaultAdminIP = "127.0.0.1"
+	)
 	setDefault(&cfg.Global.LocalIP, defaultIP)
-	setDefault(&cfg.Server.Admin.IP, cfg.Global.LocalIP)
+	// Default admin IP to loopback so unauthenticated management endpoints
+	// are not exposed on non-loopback interfaces unless explicitly configured.
+	setDefault(&cfg.Server.Admin.IP, defaultAdminIP)
 
 	// protocol network ip empty
 	for _, serviceCfg := range cfg.Server.Service {

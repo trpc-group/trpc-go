@@ -22,7 +22,7 @@ import (
 // Option Service configuration options.
 type Option func(*configuration)
 
-// WithAddr returns an Option which sets the address bound to admin, default: ":9028".
+// WithAddr returns an Option which sets the address bound to admin, default: "127.0.0.1:9028".
 // Supported formats:
 // 1. :80
 // 2. 0.0.0.0:80
