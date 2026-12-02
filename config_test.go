@@ -958,7 +958,7 @@ server:
 		var cfg Config
 		require.Nil(t, yaml.Unmarshal([]byte(`
 global:
-  local_ip: 10.0.0.1
+  local_ip: 127.1.2.3
 server:
   admin:
     port: 19028
@@ -968,8 +968,8 @@ server:
 `), &cfg))
 		require.Nil(t, RepairConfig(&cfg))
 		require.Equal(t, "127.0.0.1", cfg.Server.Admin.IP)
-		require.Equal(t, "10.0.0.1", cfg.Global.LocalIP)
-		require.Equal(t, "10.0.0.1", cfg.Server.Service[0].IP)
+		require.Equal(t, "127.1.2.3", cfg.Global.LocalIP)
+		require.Equal(t, "127.1.2.3", cfg.Server.Service[0].IP)
 	})
 
 	t.Run("preserve explicit admin ip", func(t *testing.T) {
