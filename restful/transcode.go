@@ -25,6 +25,7 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
+	"trpc.group/trpc-go/trpc-go/codec"
 	"trpc.group/trpc-go/trpc-go/errs"
 	"trpc.group/trpc-go/trpc-go/internal/dat"
 )
@@ -169,7 +170,19 @@ func (tr *transcoder) transcodeBody(protoReq proto.Message, body io.Reader, c Co
 	buffer := bodyBufferPool.Get().(*bytes.Buffer)
 	buffer.Reset()
 	defer putBackBodyBuffer(buffer)
-	if _, err := io.Copy(buffer, reader); err != nil {
+	// Bound the copy by the decompression limit: the decompressor streams, so
+	// bounding what it hands us is what keeps a compressed request body from
+	// expanding past the limit into this buffer.
+	limit := codec.MaxDecompressSize()
+	if limit > 0 {
+		written, err := io.CopyN(buffer, reader, limit+1)
+		if err != nil && err != io.EOF {
+			return fmt.Errorf("failed to read request body: %w", err)
+		}
+		if written > limit {
+			return fmt.Errorf("failed to read request body: %w", codec.ErrDecompressTooLarge)
+		}
+	} else if _, err := io.Copy(buffer, reader); err != nil {
 		return fmt.Errorf("failed to read request body: %w", err)
 	}
 
