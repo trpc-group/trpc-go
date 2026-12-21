@@ -29,7 +29,7 @@ import (
     "trpc.group/trpc-go/trpc-go/metrics"
 )
 
-if err := metrics.ReportSingleDimensionMetrics("cpu.avg.load", 70.0, metrics.PolicyAVG); err ! = nil {
+if err := metrics.ReportSingleDimensionMetrics("cpu.avg.load", 70.0, metrics.PolicyAVG); err != nil {
     log.Infof("reporting cpu.avg.load metric failed: %v", err)
 }
 ```
@@ -70,7 +70,11 @@ Timer is a special type of Gauge, which can count the time consumed by an operat
 For example, if you want to monitor the time spent on an operation, you can define and report a timer with the name "operation.time.cost":
 
 ```go
-import "trpc.group/trpc-go/trpc-go/metrics"
+import (
+    "time"
+
+    "trpc.group/trpc-go/trpc-go/metrics"
+)
 
 _ = metrics.Timer("operation.time.cost")
 // The operation took 2s.
@@ -85,6 +89,8 @@ Histograms are created with pre-divided buckets, and the sample points collected
 For example, if you want to monitor the distribution of request sizes, you can create buckets and put the collected samples into a histogram with the metric "request.size":
 
 ```golang
+import "trpc.group/trpc-go/trpc-go/metrics"
+
 buckets := metrics.NewValueBounds(1, 2, 5, 10)
 metrics.AddSample("request.size", buckets, 3)
 metrics.AddSample("request.size", buckets, 7)
@@ -98,6 +104,8 @@ For example, if you want to monitor the requests received by a service based on 
 
 ```go
 import (
+    "time"
+
     "trpc.group/trpc-go/trpc-go/log"
     "trpc.group/trpc-go/trpc-go/metrics"
 )
@@ -122,7 +130,7 @@ if err := metrics.ReportMultiDimensionMetricsX("request",
         metrics.NewMetrics("request-cost", float64(time.Second), metrics.PolicyAVG),
         metrics.NewMetrics("request-size", 30, metrics.PolicyHistogram),
     }); err != nil {
-        log.Infof("reporting request multi dimension metrics failed: %v", err)
+    log.Infof("reporting request multi dimension metrics failed: %v", err)
 }
 ```
 
@@ -134,11 +142,11 @@ The metrics package provides a generic `Sink` interface for this purpose:
 ```golang
 // Sink defines the interface an external monitor system should provide.
 type Sink interface {
-// Name returns the name of the monitor system.
-Name() string
-// Name returns the name of the monitor system. Name() string // Report reports a record to monitor system.
-Report(rec Record, opts .... Option) error
-Option) error }
+	// Name returns the name of the monitor system.
+	Name() string
+	// Report reports a record to monitor system.
+	Report(rec Record, opts ...Option) error
+}
 ```
 
 To integrate with different monitoring systems, you only need to implement the Sink interface and register the implementation to the metrics package.
@@ -154,7 +162,7 @@ For example, to report metrics to the console, the following three steps are usu
 The following code snippet demonstrates the above three steps:
 
 ```golang
-import "trpc.group/trpc-go/trpc-go/log"
+import "trpc.group/trpc-go/trpc-go/metrics"
 
 // 1. Create a `ConsoleSink` struct that implements the `Sink` interface.
 s := metrics.NewConsoleSink()
