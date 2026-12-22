@@ -16,7 +16,6 @@ package codec
 import (
 	"bytes"
 	"compress/gzip"
-	"io"
 	"sync"
 )
 
@@ -78,7 +77,7 @@ func (c *GzipCompress) Decompress(in []byte) ([]byte, error) {
 			return nil, err
 		}
 	}
-	out, err := io.ReadAll(z)
+	out, err := readAllLimited(z, MaxDecompressSize())
 	if err != nil {
 		return nil, err
 	}

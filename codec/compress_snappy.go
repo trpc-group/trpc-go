@@ -15,7 +15,7 @@ package codec
 
 import (
 	"bytes"
-	"io"
+	"fmt"
 	"sync"
 
 	"github.com/golang/snappy"
@@ -91,7 +91,7 @@ func (c *SnappyCompress) Decompress(in []byte) ([]byte, error) {
 		}
 	}()
 
-	out, err := io.ReadAll(reader)
+	out, err := readAllLimited(reader, MaxDecompressSize())
 	if err != nil {
 		return nil, err
 	}
@@ -118,6 +118,14 @@ func (c *SnappyBlockCompressor) Compress(in []byte) ([]byte, error) {
 func (c *SnappyBlockCompressor) Decompress(in []byte) ([]byte, error) {
 	if len(in) == 0 {
 		return in, nil
+	}
+	// The block format carries its decoded length in the header, so the
+	// expansion can be rejected before allocating anything.
+	limit := MaxDecompressSize()
+	if limit > 0 {
+		if n, err := snappy.DecodedLen(in); err == nil && int64(n) > limit {
+			return nil, fmt.Errorf("%w: limit is %d bytes", ErrDecompressTooLarge, limit)
+		}
 	}
 	return snappy.Decode(nil, in)
 }

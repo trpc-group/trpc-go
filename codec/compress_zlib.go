@@ -16,7 +16,6 @@ package codec
 import (
 	"bytes"
 	"compress/zlib"
-	"io"
 )
 
 func init() {
@@ -58,5 +57,5 @@ func (c *ZlibCompress) Decompress(in []byte) ([]byte, error) {
 		return out, err
 	}
 	defer reader.Close()
-	return io.ReadAll(reader)
+	return readAllLimited(reader, MaxDecompressSize())
 }

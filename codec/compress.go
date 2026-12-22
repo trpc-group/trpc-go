@@ -15,7 +15,61 @@ package codec
 
 import (
 	"errors"
+	"fmt"
+	"io"
+	"sync/atomic"
 )
+
+// DefaultMaxDecompressSize is the default upper bound on the size of a
+// decompressed request body.
+//
+// A compressed frame is already capped at the framer's max frame size, but
+// compression ratios of several hundred to one are trivial to produce, so
+// without a bound on the expanded output a small request can force an
+// allocation orders of magnitude larger than any frame the server agreed to
+// accept. This value matches the framer's default so that the frame limit
+// remains the effective memory bound for a request, which is what callers of
+// the framer already assume. It is repeated here rather than imported because
+// the root package imports this one.
+const DefaultMaxDecompressSize = 10 * 1024 * 1024
+
+// ErrDecompressTooLarge is returned when decompressing a request body would
+// exceed the configured limit.
+var ErrDecompressTooLarge = errors.New("decompressed body exceeds max size")
+
+// maxDecompressSize holds the current limit. It is read on every decompression
+// so SetMaxDecompressSize can lower or raise it for the whole process.
+var maxDecompressSize int64 = DefaultMaxDecompressSize
+
+// MaxDecompressSize returns the current decompression limit in bytes.
+func MaxDecompressSize() int64 {
+	return atomic.LoadInt64(&maxDecompressSize)
+}
+
+// SetMaxDecompressSize overrides the decompression limit for the process.
+// A size <= 0 disables the limit, which is not recommended: it restores the
+// unbounded expansion this limit exists to prevent.
+func SetMaxDecompressSize(size int64) {
+	atomic.StoreInt64(&maxDecompressSize, size)
+}
+
+// readAllLimited reads r to EOF but fails with ErrDecompressTooLarge once the
+// output exceeds limit. It reads at most limit+1 bytes, so a hostile stream
+// cannot make it allocate more than that.
+func readAllLimited(r io.Reader, limit int64) ([]byte, error) {
+	if limit <= 0 {
+		return io.ReadAll(r)
+	}
+	// Read one byte past the limit so an exactly-at-limit body still succeeds.
+	buf, err := io.ReadAll(io.LimitReader(r, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(buf)) > limit {
+		return nil, fmt.Errorf("%w: limit is %d bytes", ErrDecompressTooLarge, limit)
+	}
+	return buf, nil
+}
 
 // Compressor is body compress and decompress interface.
 type Compressor interface {

@@ -15,7 +15,7 @@ package codec
 
 import (
 	"bytes"
-	"io"
+	"fmt"
 	"sync"
 
 	"github.com/pierrec/lz4/v4"
@@ -90,7 +90,7 @@ func (c *LZ4StreamCompressor) Decompress(in []byte) ([]byte, error) {
 		}
 	}()
 
-	out, err := io.ReadAll(reader)
+	out, err := readAllLimited(reader, MaxDecompressSize())
 	if err != nil {
 		return nil, err
 	}
@@ -137,8 +137,20 @@ func (c *LZ4BlockCompressor) Decompress(in []byte) ([]byte, error) {
 	if len(in) == 0 {
 		return in, nil
 	}
+	// The block format does not carry its decoded length, so the output buffer
+	// size is an assumption. Cap it by the decompression limit as well so a
+	// large compressed block cannot request a proportionally larger buffer.
 	const somePossibleExpansionFactor = 10
-	out := make([]byte, somePossibleExpansionFactor*len(in))
+	outLen := somePossibleExpansionFactor * len(in)
+	if limit := MaxDecompressSize(); limit > 0 && int64(outLen) > limit {
+		// limit is bounded by what an int can hold on this platform, since it
+		// cannot exceed the size of a slice that would be allocated here.
+		if limit > int64(int(^uint(0)>>1)) {
+			return nil, fmt.Errorf("%w: limit is %d bytes", ErrDecompressTooLarge, limit)
+		}
+		outLen = int(limit)
+	}
+	out := make([]byte, outLen)
 	n, err := lz4.UncompressBlock(in, out)
 	if err != nil {
 		return nil, err
