@@ -70,7 +70,11 @@ Timer 是一种特殊的 Gauge, 可以根据一个操作的开始时间、结束
 例如你要监控某个操作耗费的时间，，则可以定义并上报指标名称为 "operation.time.cost" 的 Timer：
 
 ```go
-import "trpc.group/trpc-go/trpc-go/metrics"
+import (
+    "time"
+
+    "trpc.group/trpc-go/trpc-go/metrics"
+)
 
 _ = metrics.Timer("operation.time.cost")
 // The operation took 2s.
@@ -84,6 +88,8 @@ Histogram 用于统计某类指标的分布情况，如最大，最小，平均�
 例如你要监控请求大小的分布情况，则可以根据实际情况创建好 buckets 后，把收集到的样本放入到指标名为 "request.size" 的 Histogram：
 
 ```golang
+import "trpc.group/trpc-go/trpc-go/metrics"
+
 buckets := metrics.NewValueBounds(1, 2, 5, 10)
 metrics.AddSample("request.size", buckets, 3)
 metrics.AddSample("request.size", buckets, 7)
@@ -96,6 +102,8 @@ metrics.AddSample("request.size", buckets, 7)
 例如你想要根据应用程序名，服务名等不同维度的对监控服务所接收到的请求，则可以创建如下的多维监控指标：
 ```go
 import (
+    "time"
+
     "trpc.group/trpc-go/trpc-go/log"
     "trpc.group/trpc-go/trpc-go/metrics"
 )
@@ -153,7 +161,7 @@ type Sink interface {
 如下代码片段展示了上述三步：
 
 ```golang
-import "trpc.group/trpc-go/trpc-go/log"
+import "trpc.group/trpc-go/trpc-go/metrics"
 
 // 1. 创建一个 `ConsoleSink` 结构体实现 `Sink` 接口。
 s := metrics.NewConsoleSink()
